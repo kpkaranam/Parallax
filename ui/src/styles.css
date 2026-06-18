@@ -1,0 +1,25 @@
+:root {
+  --bg: #0f1117;
+  --panel: #12151f;
+  --rail: #10131c;
+  --border: #2a2f3d;
+  --text: #c0c6d4;
+  --muted: #8b93a7;
+  --accent: #7aa2f7;
+  --cat-network: #7aa2f7;
+  --cat-compute: #9ece6a;
+  --cat-data: #e0af68;
+  --cat-security: #bb9af7;
+  --cat-observability: #7dcfff;
+  --provider-aws: #ff9e64;
+  --provider-floci: #7dcfff;
+  --provider-gcp: #4285F4;
+  --provider-azure: #0078D4;
+  --provider-oci: #C74634;
+  --sev-down: #f7768e;
+  --sev-degraded: #e0af68;
+  --sev-at-risk: #7dcfff;
+}
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--text); font-family: ui-sans-serif, system-ui, sans-serif; }

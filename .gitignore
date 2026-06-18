@@ -1,0 +1,15 @@
+# Build artifacts
+/target
+ui/node_modules/
+ui/dist/
+
+# Local / tooling
+.claude/
+.fishi/
+.superpowers/
+.playwright-mcp/
+*.log
+
+# Internal — never publish (design/plan/strategy docs)
+docs/superpowers/
+/Parallax-Architecture.md

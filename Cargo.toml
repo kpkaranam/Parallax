@@ -1,0 +1,79 @@
+[package]
+name = "parallax"
+version = "1.0.0-rc.1"
+edition = "2021"
+
+[dependencies]
+tokio = { version = "1", features = ["full"] }
+axum = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+neo4rs = "0.8"
+async-trait = "0.1"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+aws-config = "1"
+aws-sdk-sts = "1"
+aws-sdk-organizations = "1"
+aws-sdk-ec2 = "1"
+aws-sdk-s3 = "1"
+aws-sdk-rds = "1"
+aws-sdk-dynamodb = "1"
+aws-sdk-lambda = "1"
+aws-sdk-sqs = "1"
+aws-sdk-sns = "1"
+uuid = { version = "1", features = ["v4"] }
+chrono = "0.4"
+futures = "0.3"
+aws-sdk-eks = "1"
+aws-sdk-elasticloadbalancingv2 = "1.115.0"
+aws-sdk-cloudfront = "1.122.0"
+aws-sdk-route53 = "1.114.0"
+aws-sdk-iam = "1"
+aws-sdk-secretsmanager = "1"
+aws-sdk-kms = "1"
+aws-sdk-wafv2 = "1"
+aws-sdk-cloudwatch = "1"
+aws-sdk-elasticache = "1"
+aws-sdk-appmesh = "1"
+aws-sdk-redshift = "1"
+aws-sdk-sagemaker = "1"
+urlencoding = "2"
+sha2 = "0.10"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+gcp_auth = "0.12"
+# Azure auth, pinned to rustls (reqwest_rustls) so it coexists with the AWS
+# SDK's aws-lc-rs and never pulls in openssl. Used ONLY by
+# src/discovery/providers/azure/client.rs.
+azure_core = { version = "1.0.0", default-features = false, features = ["reqwest", "reqwest_rustls", "tokio"] }
+azure_identity = { version = "1.0.0", default-features = false, features = ["tokio"] }
+rsa = { version = "0.9.10", features = ["getrandom", "sha2"] }
+base64 = "0.22.1"
+x509-parser = "0.18.1"
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
+testcontainers = "0.23"
+testcontainers-modules = { version = "0.11", features = ["neo4j"] }
+
+# The AWS SDK crates are large; full debuginfo for dependencies blows past
+# the MSVC PDB size limit (LNK1318) and bloats target/ by tens of GB.
+# Keep full debuginfo only for our own code.
+[profile.dev.package."*"]
+debug = false
+
+[profile.dev]
+debug = "line-tables-only"
+
+# The test profile does NOT inherit [profile.dev.package."*"]. Each integration
+# test binary statically links the whole crate plus the AWS, GCP, and Azure SDKs;
+# with any debuginfo at all the resulting PDB trips the MSVC limits (LNK1140 size /
+# LNK1318 stream count). Drop debuginfo entirely for test binaries — backtraces
+# lose line numbers, but the link stays under the limit.
+[profile.test.package."*"]
+debug = false
+
+[profile.test]
+debug = false

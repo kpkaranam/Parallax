@@ -1,0 +1,126 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Parallax discovery IAM role.  Deploy this template in every member account
+  (standalone or via AWS CloudFormation StackSets) to grant the Parallax
+  management account read-only access for infrastructure discovery.
+
+# ---------------------------------------------------------------------------
+# Parameters
+# ---------------------------------------------------------------------------
+Parameters:
+  ManagementAccountId:
+    Type: String
+    Description: >
+      12-digit AWS account ID of the Parallax management account.  The role
+      trust policy will allow sts:AssumeRole from this account's root principal.
+    AllowedPattern: "^[0-9]{12}$"
+    ConstraintDescription: Must be exactly 12 digits.
+
+  RoleName:
+    Type: String
+    Default: ParallaxDiscoveryRole
+    Description: >
+      Name for the IAM role created in each member account.  Override only if
+      your organisation already uses this name for another purpose.
+
+# ---------------------------------------------------------------------------
+# Resources
+# ---------------------------------------------------------------------------
+Resources:
+  ParallaxDiscoveryRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Ref RoleName
+      Description: >
+        Read-only role assumed by the Parallax management account to discover
+        infrastructure resources.  No write permissions are granted.
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowParallaxManagementAccount
+            Effect: Allow
+            Principal:
+              AWS: !Sub "arn:aws:iam::${ManagementAccountId}:root"
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        # SecurityAudit covers: EC2 (Describe*), Lambda (List*), S3 (List*),
+        # RDS (Describe*), DynamoDB (List*/Describe*), SQS (List*/Get*),
+        # SNS (List*), IAM (List*/Get*), SecretsManager (List*),
+        # KMS (List*/Describe*), ELBv2 (Describe*), CloudFront (List*),
+        # Route53 (List*), CloudWatch (Describe*), ElastiCache (Describe*),
+        # Redshift (Describe*), and many other read operations.
+        - arn:aws:iam::aws:policy/SecurityAudit
+      Policies:
+        - PolicyName: ParallaxDiscoveryInlineExtensions
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              # ---------------------------------------------------------------
+              # Amazon EKS
+              # Used by: compute_infra collector
+              #   eks::list_clusters, eks::describe_cluster,
+              #   eks::list_nodegroups, eks::describe_nodegroup
+              # Not included in SecurityAudit as of 2026.
+              # ---------------------------------------------------------------
+              - Sid: EksReadOnly
+                Effect: Allow
+                Action:
+                  - eks:ListClusters
+                  - eks:DescribeCluster
+                  - eks:ListNodegroups
+                  - eks:DescribeNodegroup
+                Resource: "*"
+
+              # ---------------------------------------------------------------
+              # AWS WAF v2
+              # Used by: security collector
+              #   wafv2::list_web_acls (REGIONAL), wafv2::get_web_acl,
+              #   wafv2::list_resources_for_web_acl
+              # SecurityAudit includes wafv2:List* but not wafv2:Get* or
+              # wafv2:ListResourcesForWebACL in all partition/region combos;
+              # explicit grants ensure portability.
+              # ---------------------------------------------------------------
+              - Sid: WafV2ReadOnly
+                Effect: Allow
+                Action:
+                  - wafv2:ListWebACLs
+                  - wafv2:GetWebACL
+                  - wafv2:ListResourcesForWebACL
+                Resource: "*"
+
+              # ---------------------------------------------------------------
+              # AWS App Mesh
+              # Used by: ops collector
+              #   appmesh::list_meshes
+              # Not covered by SecurityAudit.
+              # ---------------------------------------------------------------
+              - Sid: AppMeshReadOnly
+                Effect: Allow
+                Action:
+                  - appmesh:ListMeshes
+                  - appmesh:DescribeMesh
+                Resource: "*"
+
+              # ---------------------------------------------------------------
+              # Amazon SageMaker
+              # Used by: ops collector
+              #   sagemaker::list_endpoints
+              # SecurityAudit includes sagemaker:List* in some versions but
+              # the explicit grant ensures consistency.
+              # ---------------------------------------------------------------
+              - Sid: SageMakerReadOnly
+                Effect: Allow
+                Action:
+                  - sagemaker:ListEndpoints
+                  - sagemaker:DescribeEndpoint
+                Resource: "*"
+
+# ---------------------------------------------------------------------------
+# Outputs
+# ---------------------------------------------------------------------------
+Outputs:
+  RoleArn:
+    Description: ARN of the Parallax discovery role created in this account.
+    Value: !GetAtt ParallaxDiscoveryRole.Arn
+    Export:
+      Name: !Sub "${AWS::StackName}-RoleArn"
