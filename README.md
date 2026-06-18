@@ -1,8 +1,21 @@
-# Parallax
+<div align="center">
 
-Multi-cloud digital twin — discover your **AWS, GCP, Azure, and OCI** infrastructure, model it as one graph, and visualize, simulate outages, sandbox, and track history.
+# ◆ Parallax
 
-> **License:** Parallax is **source-available** under the **Business Source License 1.1** (see [`LICENSE`](LICENSE)) — free to self-host, but you may not offer it as a competing hosted service. Each release converts to Apache-2.0 four years after publication. Some capabilities (continuous discovery & drift, attack-path analysis, SSO/RBAC, policy/compliance, integrations) are part of the commercial Enterprise edition.
+### Your entire multi-cloud estate — as one living graph.
+
+Discover **AWS · GCP · Azure · OCI** into a single dependency graph, then **visualize** it,
+**simulate** outages before they happen, and **track** every change over time.
+
+[![License: BSL 1.1](https://img.shields.io/badge/license-BSL%201.1-blue)](LICENSE)
+&nbsp;![clouds](https://img.shields.io/badge/clouds-AWS%20%C2%B7%20GCP%20%C2%B7%20Azure%20%C2%B7%20OCI-2ea44f)
+&nbsp;![release](https://img.shields.io/badge/release-v1.0.0--rc.1-orange)
+
+<img src="docs/images/twin-map.png" alt="Parallax Twin Map — a multi-cloud dependency graph" width="920">
+
+</div>
+
+> **License:** Parallax is **source-available** under the **Business Source License 1.1** (see [`LICENSE`](LICENSE)) — free to self-host, but you may not offer it as a competing hosted service. Each release converts to Apache-2.0 four years after publication. Advanced capabilities (continuous discovery & drift, attack-path analysis, SSO/RBAC, policy/compliance, integrations) are part of the commercial Enterprise edition.
 
 ## Docs
 
@@ -28,7 +41,6 @@ All configuration is via environment variables (set-but-empty is treated as unse
 |----------|---------|---------|
 | `BIND_ADDR` | `0.0.0.0:8080` | API listen address |
 | `NEO4J_URI` / `NEO4J_USER` / `NEO4J_PASSWORD` | `bolt://127.0.0.1:7687` / `neo4j` / `parallax-dev` | Graph store |
-| `FLOCI_ENDPOINT` | `http://localhost:4566` | Sandbox emulator |
 | `PARALLAX_MAX_ACCOUNTS` | unlimited | Cap accounts discovered per org (OSS is uncapped by default) |
 | `PARALLAX_MAX_SNAPSHOTS` | `30` | Snapshot retention (`0` = unlimited) |
 | `PARALLAX_GCP_SCOPE` | unset | Enable GCP discovery (`projects/<id>` or `organizations/<id>`) |
@@ -43,8 +55,8 @@ All configuration is via environment variables (set-but-empty is treated as unse
 
 Parallax ships a React web client (`ui/`) with four views. **Twin Map** renders
 the discovered environment as an interactive dependency graph (React Flow): a
-service icon per resource, color-coded by category, with AWS/Floci provider
-badges; filter by type / account / region / VPC / provider; click a node for
+service icon per resource, color-coded by category, with a per-provider
+badge (AWS / GCP / Azure / OCI); filter by type / account / region / VPC / provider; click a node for
 details; toggle between a layered and an account-grouped layout. The **Discover**
 button triggers a discovery run and refreshes the graph when it completes.
 **Simulate** picks a failure scope (node / AZ / region / account) and overlays
@@ -60,6 +72,18 @@ resources with property-level old→new deltas, plus edge changes — and a
 nodes). The top-bar **snapshot picker** renders the environment **as of any past
 snapshot** (read-only, with "Back to latest"), powered by the content-addressed
 snapshot archive (see the Snapshot history & diff API above).
+
+### Simulate — outage blast radius
+
+Pick a failure scope and Parallax recolors the graph by severity (down / degraded / at-risk), dims the unaffected, and lists every impacted resource. Zone-redundant resources (e.g. a multi-AZ database) correctly show **degraded**, not down.
+
+<img src="docs/images/simulate.png" alt="Simulate view — blast-radius overlay" width="920">
+
+### Snapshots — history & diff
+
+Every discovery is archived. Compare any two snapshots (added / removed / changed, with per-property deltas and edge changes) and browse the history.
+
+<img src="docs/images/snapshots.png" alt="Snapshots view — diff between two discoveries" width="920">
 
 ```bash
 # Dev (backend + Neo4j running separately):
@@ -577,7 +601,7 @@ one of three **dispositions**:
 - **stubbed** — the emulator cannot host this type; it is recorded but not
   created (so the modeled topology stays whole and nothing silently disappears).
 
-Capability matrix for the bundled Floci provider:
+Capability matrix for the bundled local emulator:
 
 | Disposition  | Canonical types                                                        |
 |--------------|------------------------------------------------------------------------|
@@ -600,7 +624,7 @@ curl -s http://localhost:8080/api/emulator/status
 # }
 ```
 
-`reachable` is `false` when no emulator is answering at `FLOCI_ENDPOINT`; the
+`reachable` is `false` when no emulator is answering at the configured endpoint; the
 capability matrix is reported regardless.
 
 ### Materialize the discovered graph
@@ -643,7 +667,7 @@ nodes for the unsupported sample elements — so `GET /api/graph` then shows the
 whole topology (real resources plus stub nodes badged with `"stub": true`).
 
 ```bash
-# Start the sandbox stack (Neo4j + API + Floci emulator on :4566):
+# Start the sandbox stack (Neo4j + API + local emulator on :4566):
 docker compose --profile sandbox up --build
 
 # Seed and inspect:
@@ -652,16 +676,15 @@ curl -s -X POST http://localhost:8080/api/sandbox/seed
 curl -s http://localhost:8080/api/graph   # the seeded topology (real + stub)
 ```
 
-The emulator endpoint is configured via the `FLOCI_ENDPOINT` env var
-(default `http://localhost:4566`; inside compose the API reaches the service at
-`http://floci:4566`).
+The emulator endpoint is configured via an environment variable
+(default `http://localhost:4566`).
 
 ### Attribution & v1 limitations
 
-Sandbox and emulator integration is powered by **Floci** (and any
-LocalStack-compatible endpoint works). Integration is **API-boundary only** —
-the Parallax code uses only standard AWS SDK calls against the endpoint URL; no
-Floci-proprietary SDK or extension is embedded or required.
+Sandbox/materialization works against any **LocalStack-compatible** local
+emulator. Integration is **API-boundary only** — the Parallax code uses only
+standard AWS SDK calls against the endpoint URL; no vendor-proprietary SDK or
+extension is embedded or required.
 
 Known v1 limitations:
 
